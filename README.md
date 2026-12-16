@@ -2,6 +2,8 @@
 
 A gem placement puzzle with 100 boards for Game Boy Advance.
 
+[Play in your browser](https://jaredhatfield.github.io/panellogic/) with EmulatorJS and mGBA. Click Start Game, then press Enter. Use the arrow keys to move, Z for A, X for B, V for Select and Q/E for L/R.
+
 [Download the latest ROM](https://github.com/JaredHatfield/panellogic/releases/latest/download/panellogic.gba) and open it in mGBA or copy it to a GBA flash cartridge with SRAM support. The title screen shows the build version. [All releases and checksums](https://github.com/JaredHatfield/panellogic/releases) are available on GitHub.
 
 ![Title](screenshots/native/01_title.png) ![First board](screenshots/native/03_gameplay_midgame.png) ![Expert board](screenshots/native/06_expert.png)

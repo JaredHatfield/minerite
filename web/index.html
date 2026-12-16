@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel Logic</title>
+<style>
+body{background:#10112a;color:#fffcf2;font:16px system-ui;margin:4vh auto;width:min(94%,720px)}
+header,footer{display:flex;align-items:center;justify-content:space-between}
+h1{margin:0;font-size:clamp(24px,5vw,36px)}
+a,span{color:#7ef2de}
+section{aspect-ratio:3/2;margin:20px 0;box-shadow:0 0 0 3px #444379}
+canvas{image-rendering:pixelated}
+p{line-height:1.7}
+footer{font-size:14px}
+</style>
+<header><h1><span>◆</span> Panel Logic</h1><a href="panellogic.gba?v=ROM_HASH" download>Download ROM</a></header>
+<section><div id="game"></div></section>
+<p>Arrows move · Z places · X marks · Enter starts or pauses · V opens help · Q/E change groups</p>
+<p>Place one gem in each row, column and colored region. Keep gems apart diagonally.</p>
+<footer><span>RELEASE_TAG</span><a href="https://emulatorjs.org/">EmulatorJS · mGBA</a></footer>
+<script>
+window.EJS_player = '#game'
+window.EJS_core = 'gba'
+window.EJS_gameUrl = 'panellogic.gba?v=ROM_HASH'
+window.EJS_gameName = 'Panel Logic'
+window.EJS_pathtodata = 'https://cdn.emulatorjs.org/4.2.3/data/'
+window.EJS_backgroundImage = 'preview.png'
+window.EJS_backgroundBlur = false
+window.EJS_CacheLimit = 0
+window.EJS_color = '#6454ce'
+</script>
+<script src="https://cdn.emulatorjs.org/4.2.3/data/loader.js"></script>
+</html>
