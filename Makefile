@@ -13,7 +13,7 @@ build/art.h: scripts/art.py scripts/font.py scripts/jewels.py src/levels.txt scr
 # The ref can change without any source timestamps changing.
 $(ROM): FORCE build/art.h build/boards.bin
 	$(PY) scripts/version.py
-	$(ZIG) cc -target arm-freestanding-eabi -mcpu=arm7tdmi -O2 -nostdlib -Ibuild -Isrc -Wl,-T,src/gba.ld src/boot.s src/*.c -o build/game.elf
+	$(ZIG) cc -target arm-freestanding-eabi -mcpu=arm7tdmi -O2 -Ibuild -Isrc -Wl,-T,src/gba.ld src/boot.s src/*.c -o build/game.elf
 	mkdir -p rom
 	$(PY) scripts/pack.py
 verify:
