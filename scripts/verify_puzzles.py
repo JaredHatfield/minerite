@@ -71,5 +71,33 @@ def levels():
         answer, = solve_all(grid,n)
         yield n,cells,answer
 
+
+def verify_campaign():
+    from hashlib import sha256
+    from difficulty import score
+
+    boards = []
+    previous = (0, 0)
+    for index, (n, cells, _) in enumerate(levels(), 1):
+        current = (n, score(n, cells))
+        assert previous <= current, f"Difficulty drops at level {index}"
+        previous = current
+        boards.append(''.join(map(str, cells)) + '\n')
+
+    # Reconstruct the original campaign from the same table used in SRAM migration.
+    header = (ROOT / 'src/legacy_levels.h').read_text()
+    table = header.split('{')[1].split('}')[0]
+    legacy = [int(v) for v in table.split(',') if v.strip()]
+    assert sorted(legacy) == list(range(100))
+    old = ''.join(boards[i] for i in legacy)
+    assert sha256(old.encode()).hexdigest() == (
+        '0aadd2606b9ad6665675d56cd2bd168428ccc4d075201c33dcac8287da6d60f4'
+    ), "Legacy save mapping no longer matches the v1/v2 campaign"
+    assert sha256(''.join(boards).encode()).hexdigest() == (
+        'ee464b801db7e10d396a859616b8eb2adcd60a347e6eef094f1ff311b894a9ee'
+    ), "Changing the v3 campaign requires a save migration"
+
+
 if __name__ == '__main__':
-    print(f'{len(list(levels()))} connected boards with unique solutions')
+    verify_campaign()
+    print('100 connected boards with unique solutions, difficulty order and save mapping verified')

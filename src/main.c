@@ -139,6 +139,35 @@ static void celebrate(int t) {
   centered(114, names[g], 37 + 4 * g);
   centered(138, "PRESS START", 3);
 }
+// Lift the gem out of its socket, then sweep a glint across its facets.
+static void reveal(int x, int y, int group, int compact, int phase) {
+  static const uint8_t lift[] = {0, 2, 4, 5, 5, 4, 3, 1, 0, 1, 0, 0};
+  int dy = phase == 24 ? 0 : lift[phase / 2];
+  if (dy)
+    rect(x - 5, y + (compact ? 4 : 6), 11, 2, 1);
+  int w = compact ? 13 : 17, h = compact ? 11 : 15;
+  const uint8_t *art = compact ? small + group * 143 : gem + group * 255;
+  for (int j = 0; j < h; j++)
+    for (int k = 0; k < w; k++) {
+      int v = art[j * w + k];
+      if (v) {
+        int band = k + j / 2 - (phase - 3) * 2;
+        int color = v == 24 ? 0 : (band >= 0 && band < 3) ? 23 : v;
+        rect(x + k - w / 2, y + j - h / 2 - dy, 1, 1, color);
+      }
+    }
+  // Stagger the sparks and keep them clear of nearby cell centers.
+  for (int i = 0; i < 4; i++) {
+    int t = phase - 2 * i;
+    if (t < 0 || t >= 16)
+      continue;
+    int dx = 6 + t / 3, rise = 5 + t / 3;
+    int size = 1 + (t < 8 ? t : 15 - t) / 3;
+    sparkle(x + (i == 1 || i == 2 ? dx : -dx),
+            y + (i & 1 ? rise : -rise), size);
+  }
+}
+
 static void board(int seconds) {
   int group = game.level / 10;
   const Puzzle *p = game.p;
@@ -148,24 +177,13 @@ static void board(int seconds) {
   for (int i = 0; i < n * n; i++) {
     int x = 7 + i % n * s + s / 2, y = 7 + i / n * s + s / 2;
     if (game.cells[i] == GEM) {
-      int w = n >= 8 ? 13 : 17, h = n >= 8 ? 11 : 15;
-      const uint8_t *art = n >= 8 ? small + group * 143 : gem + group * 255;
-      for (int j = 0; j < h; j++)
-        for (int k = 0; k < w; k++) {
-          int v = art[j * w + k];
-          if (v)
-            frame[(y + j - h / 2) * 240 + x + k - w / 2] = v == 24 ? 0 : v;
-        }
+      if (phase == 24 || game.wrong || i != game.origin)
+        reveal(x, y, group, n >= 8, 24);
     } else if (game.cells[i] == MARK) {
       for (int k = -4; k <= 4; k++) {
         rect(x + k, y + k, 2, 2, 1);
         rect(x - k, y + k, 2, 2, 1);
       }
-    }
-    if (game.flash && !game.wrong && i == game.origin) {
-      int pulse = phase % 12;
-      int size = 1 + (pulse < 6 ? pulse : 11 - pulse) / 2;
-      sparkle(x + (phase < 12 ? 4 : -4), y - 3, size);
     }
   }
   if (game.state == PLAY || game.state == LOST) {
@@ -180,6 +198,9 @@ static void board(int seconds) {
       rect(x + 1, y + 1 - (j / 2) * 3, 2, 5, col);
     }
   }
+  if (game.flash && !game.wrong)
+    reveal(7 + game.origin % n * s + s / 2, 7 + game.origin / n * s + s / 2,
+           group, n >= 8, phase);
   label(166, 12, "LV.", 0);
   stage(193, 12, game.level + 1, 0);
   for (int i = 0; i < 3; i++)
@@ -211,7 +232,7 @@ static void board(int seconds) {
     else
       label(166, 123, "A RETRY", 4);
     label(166, 137,
-          win ? (game.celebration ? "UNLOCK >"
+          win ? (game.celebration ? (game.finale ? "FINALE >" : "UNLOCK >")
                  : game.record    ? "NEW BEST"
                                   : "BEST")
               : "B LEVELS",
@@ -267,8 +288,64 @@ static void tutorial(void) {
   label(173, 137, page == 3 ? "A DONE" : "A NEXT", 4);
 }
 
+static void slots(void) {
+  copy_screen(night, frame);
+  centered(10, "SELECT SAVE", 4);
+  sparkle(58, 13, 3);
+  sparkle(181, 13, 3);
+  for (int i = 0; i < SLOT_COUNT; i++) {
+    const Profile *p = &game.profiles[i];
+    int y = 26 + i * 37, selected = game.slot == i;
+    rect(9, y, 222, 32, selected ? 4 : 0);
+    rect(11, y + 2, 218, 28, selected ? 2 : 1);
+    char digit[] = {'1' + i, 0};
+    label(20, y + 12, digit, selected ? 4 : 7);
+    rect(36, y + 6, 2, 20, p->used ? 8 + p->color : 7);
+    if (p->used) {
+      jewel(47, y + 8, p->group, 1);
+      label(73, y + 12, p->name, 8 + p->color);
+      stage(161, y + 12, p->total, 3);
+      label(185, y + 12, "/100", 7);
+    } else
+      label(73, y + 12, "NEW GAME", selected ? 3 : 7);
+  }
+  rect(9, 138, 222, 18, 0);
+  centered(144, game.profiles[game.slot].used ? "A PLAY    SELECT EDIT"
+                                             : "A CREATE SAVE", 3);
+}
+
+static void editor(void) {
+  copy_screen(night, frame);
+  int accent = 8 + game.edit.color;
+  rect(7, 5, 226, 36, 0);
+  label(16, 11, "NAME", 7);
+  label(16, 24, game.edit.name, accent);
+  for (int i = 0; i < NAME_LEN; i++)
+    rect(16 + i * 8, 34, 6, 2, i == game.length ? 4 : 2);
+  label(125, 11, "L/R COLOR", 7);
+  for (int i = 0; i < COLORS; i++) {
+    int x = 125 + i * 16;
+    if (i == game.edit.color)
+      rect(x - 2, 22, 14, 14, 3);
+    rect(x, 24, 10, 10, 8 + i);
+  }
+  for (int i = 0; i < 36; i++) {
+    int x = 8 + 25 * (i % 9), y = 45 + 19 * (i / 9);
+    char key[] = {keyboard[i], 0};
+    rect(x, y, 23, 17, i == game.letter ? accent : 1);
+    label(x + 8, y + 5, key, i == game.letter ? 0 : 3);
+  }
+  rect(7, 123, 226, 33, 0);
+  centered(129, "A TYPE    B ERASE", 7);
+  centered(143, "START SAVE   SELECT CANCEL", 4);
+}
+
 static void draw(int t) {
-  if (game.state == TITLE) {
+  if (game.state == SLOTS)
+    slots();
+  else if (game.state == EDITOR)
+    editor();
+  else if (game.state == TITLE) {
     copy_screen(sky, frame);
     jewel(103, 9, 9, 2);
     centered(81, version_label, 7);
@@ -276,7 +353,7 @@ static void draw(int t) {
       jewel(12 + 22 * i, 97 - (i == t % 10 ? 4 : 0), i, 1);
     sparkle(139, 14, 2 + t % 3);
     centered(122, "PRESS START", 3);
-    centered(141, "SELECT  TUTORIAL", 6);
+    centered(141, "SELECT TUTORIAL   B SAVES", 6);
   } else if (game.state == TUTORIAL) {
     tutorial();
   } else if (game.state == LEVELS)
@@ -301,8 +378,10 @@ static void draw(int t) {
     label(29, 116, "RESTART", 3);
     label(29, 128, "LEVELS", 3);
     label(29, 140, "TUTORIAL", 3);
-    label(144, 110, "A  CHOOSE", 4);
-    label(144, 124, "B  BACK", 7);
+    label(136, 92, "HOLD B AND", 6);
+    label(136, 104, "MOVE TO MARK", 6);
+    label(144, 126, "A  CHOOSE", 4);
+    label(144, 140, "B  BACK", 7);
   } else
     board(game.seconds);
 }
@@ -310,11 +389,17 @@ void tone(int pitch) {
   REG(0x68) = 0x7180;
   REG(0x6c) = 0x8000 | pitch;
 }
+void discovery_sound(void) {
+  // A short noise-channel strike under a rising C major chime.
+  REG(0x78) = 0x4100;
+  REG(0x7c) = 0x8043;
+  tone(1798);
+}
 void play(void) {
   REG(0) = 128;
   REG(0x204) = 0x4317;
   REG(0x84) = 128;
-  REG(0x80) = 0x2277;
+  REG(0x80) = 0xaa77;
   REG(0x82) = 2;
   volatile uint16_t *pal = (volatile uint16_t *)0x05000000;
   for (unsigned i = 0; i < sizeof palette / 2; i++)
@@ -361,10 +446,12 @@ void play(void) {
         (game.state == PLAY || game.state == WIN || game.state == LOST)) {
       int oldflash = game.flash;
       game.flash = game.flash > frames ? game.flash - frames : 0;
-      if (!game.wrong && oldflash > 16 && game.flash <= 16)
-        tone(1880);
-      if (game.state == WIN && oldflash > 8 && game.flash <= 8)
-        tone(1949);
+      if (!game.wrong && oldflash > 18 && game.flash <= 18)
+        tone(1849);
+      if (!game.wrong && oldflash > 12 && game.flash <= 12)
+        tone(1881);
+      if (game.state == WIN && oldflash > 6 && game.flash <= 6)
+        tone(1923);
       dirty = 1;
     }
     int keys = ~REG(0x130) & 1023, press = keys & ~old;
@@ -376,12 +463,12 @@ void play(void) {
     if (!pad || (pad & press))
       repeat = 16;
     else if ((game.state == PLAY || game.state == LEVELS ||
-              game.state == HELP) &&
+              game.state == HELP || game.state == EDITOR) &&
              (repeat -= frames) <= 0) {
       press |= pad;
       repeat = game.state == PLAY ? 5 : 8;
     }
-    input(press);
+    input(press, keys);
     if (previous != game.state) {
       repeat = 16;
       phase = motion = 0;
