@@ -29,7 +29,7 @@ bind('video_refresh',None,[ptr,uint,uint,size],video)
 bind('audio_sample',None,[c.c_short]*2,lambda *_: None)
 bind('audio_sample_batch',size,[ptr,size],lambda _,n:n)
 bind('input_poll',None,[],lambda: None)
-bind('input_state',c.c_short,[uint]*4,lambda port,dev,index,key: int(key == held))
+bind('input_state',c.c_short,[uint]*4,lambda port,dev,index,key: int(key in held))
 core.retro_init()
 rom = Path(os.getenv('TEST_ROM', 'rom/panellogic.gba')).read_bytes()
 if os.getenv('PANEL_VERSION'):
@@ -41,7 +41,7 @@ assert core.retro_load_game(info)
 
 def run(key=-1,n=6):
     global held
-    held = key
+    held = key if isinstance(key, tuple) else (key,)
     for _ in range(n):
         core.retro_run()
 
@@ -57,7 +57,24 @@ def restart():
     for key in (2,5,5,8):
         tap(key)
 
+core.retro_get_memory_data.restype = ptr
+
+def saved(slot=0):
+    return c.string_at(core.retro_get_memory_data(0) + slot * 1024, 515)
+
+def reboot():
+    core.retro_reset()
+    run(n=60)
+
 run(n=60)
+tap(8)
+# Enter JADE and choose green.
+for key in (5,8,4,8,7,7,7,8,7,8,11,11,11):
+    tap(key)
+capture('13_editor')
+tap(3)
+assert saved()[505:509] == b'JADE' and saved()[513] == 3
+run(n=30)
 capture('01_title')
 tap(3)
 capture('08_tutorial')
@@ -113,31 +130,59 @@ assert screen.getpixel((10,10))[0]<40
 for key in (3,0):
     tap(key)
 assert screen.crop((0,0,156,160)) == initial
-tap(8)
-tap(7)
+first = next(levels())[2]
+def move(delta):
+    for _ in range(abs(delta)):
+        tap(7 if delta > 0 else 6)
+
+move(next(c for c in range(6) if c != first[0]))
 tap(8)
 capture('04_gameplay_conflict')
 restart()
+
+def tile(r,c):
+    return screen.crop((13+c*24,13+r*24,25+c*24,25+r*24)).tobytes()
+
+# Paint across the row, then retrace the same cells without lifting B.
+blank = [tile(0,c) for c in range(6)]
+run(0)
+run((0,7),42)
+run(0)
+marked = [tile(0,c) for c in range(6)]
+assert all(a != b for a,b in zip(blank,marked))
+run((0,6),42)
+run()
+assert marked == [tile(0,c) for c in range(6)]
 tap(0)
-tap(7)
-tap(0)
-for _ in range(4):
+assert tile(0,0) == blank[0]
+restart()
+for column in range(6):
+    if column != first[0] and column < 2:
+        tap(0)
+    if column == first[0]:
+        break
     tap(7)
-# Level one has a gem at the top right. Check every other cell,
-# including two manual marks, both during and after the celebration.
+
 def other_cells():
-    return [screen.crop((13+c*24,13+r*24,25+c*24,25+r*24)).tobytes()
-            for r in range(6) for c in range(6) if (r,c)!=(0,5)]
+    return [tile(r,c) for r in range(6) for c in range(6) if (r,c)!=(0,first[0])]
 
 before = other_cells()
-tap(8)
-assert other_cells() == before
+run(8,8)
+capture('14_discovery')
+effect = tile(0, first[0])
 run(n=30)
+assert effect != tile(0, first[0])
 assert other_cells() == before
+gem = tile(0, first[0])
+run(0)
+run((0,5))
+run((0,4))
+run()
+assert tile(0,first[0]) == gem
 tap(5)
-for _ in range(3):
-    tap(6)
+move(first[1]-first[0])
 tap(8)
+run(n=30)
 capture('03_gameplay_midgame')
 restart()
 for i,(n,cells,solution) in enumerate(levels()):
@@ -166,15 +211,36 @@ for i,(n,cells,solution) in enumerate(levels()):
         tap(8)
         if i<99:
             tap(8)
-core.retro_get_memory_data.restype=ptr
-def saved():
-    return c.string_at(core.retro_get_memory_data(0),505)
 data=saved()
-assert data[:3]==b'PL\x02' and data[504]==1
+assert data[:3]==b'PL\x03' and data[504]==1
 assert all(data[4:104])
 assert all(int.from_bytes(data[j:j+4],'little') for j in range(104,504,4))
-core.retro_reset()
-run(n=60)
+reboot()
+tap(5)
+tap(8)
+tap(3)
+tap(3)
+assert screen.crop((16,35,108,126)) == lesson
+tap(3)
+tap(0)
+tap(0)
+tap(5)
+tap(8)
+tap(3)
+tap(0)
+assert saved(1)[504] == 1 and saved(2)[504] == 0
+assert not any(saved(1)[4:504]) and not any(saved(2)[4:504])
+reboot()
+capture('15_profiles')
+# Cancel edits, then commit a change and check that all records survive.
+for key in (2,0,11,2):
+    tap(key)
+assert saved() == data
+for key in (2,0,8,11,3):
+    tap(key)
+assert saved()[505:509] == b'JADA' and saved()[513] == 4
+assert saved()[:505] == data[:505]
+data = saved()
 tap(3)
 run(n=10)
 capture('12_saved')
@@ -202,6 +268,24 @@ replay(180,6)
 assert saved()[500:504]==data[500:504]
 replay(15,4)
 assert 0<int.from_bytes(saved()[500:504],'little')<int.from_bytes(data[500:504],'little')
+# Simulate cartridges from both legacy formats. Original board 1 is now
+# board 21. A completed Ruby collection must still grant access to Topaz.
+for version in (1,2):
+    legacy = bytearray(1024)
+    legacy[:3] = b'PL' + bytes([version])
+    legacy[4:14] = bytes([3]+[2]*9)
+    legacy[104:108] = (12345).to_bytes(4,'little')
+    legacy[504] = 1
+    c.memmove(core.retro_get_memory_data(0),bytes(legacy),len(legacy))
+    reboot()
+    converted = saved()
+    assert converted[:3] == b'PL\x03'
+    assert converted[24] == 3 and sum(converted[4:104]) == 21
+    assert converted[514] == 1
+    assert converted[504] == version-1
+    assert int.from_bytes(converted[184:188],'little') == (version-1)*12345
+    reboot()
+    assert saved() == converted
 core.retro_unload_game()
 core.retro_deinit()
 print('All boards cleared in mGBA')

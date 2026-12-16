@@ -1,5 +1,7 @@
 """Generate connected regions around legal placements, then prove uniqueness."""
 import random
+from math import isqrt
+from difficulty import score
 import itertools
 from pathlib import Path
 from verify_puzzles import solve_all, is_connected
@@ -39,4 +41,5 @@ if __name__=='__main__':
     for n,count in [(6,29),(7,35),(8,20),(9,15)]:
         boards+=generate(n,count)
         print(n,len(boards),flush=True)
+    boards.sort(key=lambda b: (len(b), score(isqrt(len(b)), b)))
     Path('src/levels.txt').write_text(''.join(''.join(map(str,b))+'\n' for b in boards))

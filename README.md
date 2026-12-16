@@ -2,11 +2,21 @@
 
 A gem placement puzzle with 100 boards for Game Boy Advance.
 
+[Play in your browser](https://jaredhatfield.github.io/panellogic/) with EmulatorJS and mGBA. Click Start Game, then press Z to choose a save slot. Use the arrow keys to move, Z for A, X for B, V for Select and Q/E for L/R.
+
 [Download the latest ROM](https://github.com/JaredHatfield/panellogic/releases/latest/download/panellogic.gba) and open it in mGBA or copy it to a GBA flash cartridge with SRAM support. The title screen shows the build version. [All releases and checksums](https://github.com/JaredHatfield/panellogic/releases) are available on GitHub.
 
 ![Title](screenshots/native/01_title.png) ![First board](screenshots/native/03_gameplay_midgame.png) ![Expert board](screenshots/native/06_expert.png)
 
-Place one gem in each row, column and colored region. Gems cannot touch diagonally. A correct placement locks just that gem. Use B to mark cells you rule out. Each miss costs one of three hearts. Earn gold by solving without a miss or hint. The game saves your best medal and fastest time independently for every board, including assisted clears. Time pauses in help and the tutorial.
+Place one gem in each row, column and colored region. Gems cannot touch diagonally. A correct placement locks just that gem. Tap B to toggle an X or hold B and move to mark a path. Retracing a path keeps the marks in place. Each miss costs one of three hearts. Earn gold by solving without a miss or hint. The game saves your best medal and fastest time independently for every board, including assisted clears. Time pauses in help and the tutorial.
+
+## Player profiles
+
+![Save slots](screenshots/native/15_profiles.png) ![Name and color](screenshots/native/13_editor.png) ![Finding a gem](screenshots/native/14_discovery.png)
+
+Choose one of three save slots with the D-pad and A. Each shows your name, favorite color, highest unlocked gemstone and total clears. Press Select to edit an existing profile. Use the D-pad and A to enter up to eight characters, B to erase, L/R to change color and Start to save. Select cancels. Press B on the title screen to change players.
+
+Older saves move into slot one automatically. The puzzles have been reordered by [estimated difficulty](DIFFICULTY.md) within each board size. Medals and times follow their original puzzles, so previously cleared boards may appear in different groups. You keep access to unlocked groups. Back up an older save before upgrading if you plan to play the previous ROM again.
 
 ## Gem collection
 
@@ -16,7 +26,7 @@ Start with Ruby. Play its ten levels in any order. Clear all ten to unlock Topaz
 
 ## Controls
 
-The first time you press Start, a four-page tutorial demonstrates the rules on a sample board. Use A to advance, B to go back or Start to skip.
+The first time each player presses Start on the title screen, a four-page tutorial demonstrates the rules on a sample board. Use A to advance, B to go back or Start to skip.
 
 | Input | Action |
 | --- | --- |
@@ -27,7 +37,7 @@ The first time you press Start, a four-page tutorial demonstrates the rules on a
 | A / B on level select | Play / return to title |
 | D-pad in play | Move one cell or hold to repeat |
 | A | Place a gem |
-| B | Toggle an X |
+| B | Tap to toggle an X or hold and move to mark multiple cells |
 | Select, Start, L or R in play | Open or close help and pause play |
 | Up / Down in help | Choose Resume, Use Hint, Restart, Levels or Tutorial |
 | A / B in help | Confirm / return to play |
