@@ -4,7 +4,7 @@ Panel Logic is an original Game Boy Advance puzzle cartridge. The user plays on 
 
 ## Development loop
 
-- Run commands from the repository root. Install Python 3, Make and Just. `just sdk-install` creates a local virtual environment with Pillow and the pinned Zig compiler. Keep the compiler version in sync with the GitHub workflow.
+- Run commands from the repository root. Install Python 3, Make and Just. `just sdk-install` creates a local virtual environment with Pillow and the pinned Zig compiler. Local setup and CI both read `requirements.txt`. Dependabot checks Python packages and GitHub Actions every Monday. Test toolchain updates with a clean build and the emulator suite before merging.
 - `just build` or `make` writes `rom/panellogic.gba`. `just run` launches the desktop mGBA app on macOS. Elsewhere, open the ROM in a GBA emulator.
 - `make verify` checks the full puzzle set. `make test` builds, verifies, drives all 100 levels through mGBA and refreshes native screenshots. The test needs the mGBA **libretro core**. Set `MGBA_CORE` to its full shared library path or use the default `.tools/mgba_libretro.dylib`. The desktop app alone does not provide this test interface.
 - After gameplay or rendering changes run `make clean && make test`. Inspect changed captures at native size, especially the 9×9 board, help, picker and result text. Keep meaningful native PNGs in `screenshots/native/`. Report any untested behavior when a dependency is unavailable.

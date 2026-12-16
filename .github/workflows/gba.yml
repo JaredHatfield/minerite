@@ -23,7 +23,7 @@ jobs:
           PANEL_VERSION: ${{ github.event.release.tag_name || github.head_ref || github.ref_name }}
         run: |
           python -m venv .venv
-          .venv/bin/pip install ziglang==0.13.0 pillow
+          .venv/bin/pip install -r requirements.txt
           make verify all
           grep -aFq -- "Panel Logic $PANEL_VERSION" rom/panellogic.gba
           (cd rom && sha256sum panellogic.gba) > SHA256SUMS

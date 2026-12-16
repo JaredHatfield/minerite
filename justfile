@@ -3,7 +3,7 @@ default:
 
 sdk-install:
   python3 -m venv .venv
-  .venv/bin/pip install ziglang==0.13.0 pillow
+  .venv/bin/pip install -r requirements.txt
 
 build:
   make
