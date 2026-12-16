@@ -24,7 +24,7 @@ window.EJS_core = 'gba'
 window.EJS_gameUrl = 'panellogic.gba?v=ROM_HASH'
 window.EJS_gameName = 'Panel Logic'
 window.EJS_pathtodata = 'https://cdn.emulatorjs.org/4.2.3/data/'
-window.EJS_backgroundImage = 'preview.png'
+window.EJS_backgroundImage = new URL('preview.png', document.baseURI).href
 window.EJS_backgroundBlur = false
 window.EJS_CacheLimit = 0
 window.EJS_color = '#6454ce'
