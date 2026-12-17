@@ -175,7 +175,7 @@ static void edit_profile(int press) {
 static void finish(void) {
   int level = game.level;
   int previous = game.unlocked;
-  int medal = game.lives + (game.lives == 3 && !game.used_x);
+  int medal = game.lives + (game.lives == 3 && !game.used_x && !game.used_question);
   game.award = medal;
   game.rivals = game.other_clear = 0;
   game.fastest = 0;
@@ -222,7 +222,7 @@ static void start(void) {
   game.state = PLAY;
   game.seconds = game.ticks = game.celebration = 0;
   game.lives = 3;
-  game.used_x = 0;
+  game.used_x = game.used_question = 0;
   game.count = game.cursor = game.flash = 0;
   for (int i = 0; i < 81; i++)
     game.cells[i] = EMPTY;
@@ -418,6 +418,7 @@ void input(int press, int held) {
   } else if (*cell != GEM && *cell != HOLE) {
     if (press & R) {
       *cell = *cell == MAYBE ? EMPTY : MAYBE;
+      game.used_question |= *cell == MAYBE;
       tone(1720);
     } else if ((held & B) && previous != game.cursor) {
       if (*cell == EMPTY) {

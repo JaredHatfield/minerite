@@ -328,10 +328,15 @@ for row,target in enumerate(first):
 run(n=30)
 assert saved(3)[4] == 3
 capture('18_rival')
-# A question mark does not count as an X. Misses still reduce the award.
-for level,misses in ((1,1),(2,2),(3,0)):
+# A question mark costs platinum even if toggled off or cleared with L.
+# A fresh attempt without notes can still earn platinum.
+for level,misses,notes,award in (
+    (1,1,(11,),2), (2,2,(11,),1), (3,0,(11,),3),
+    (4,0,(11,11),3), (5,0,(11,10),3), (6,0,(),4),
+):
     tap(8)
-    tap(11)
+    for key in notes:
+        tap(key)
     answer = list(levels())[level][2]
     col = 0
     for miss in [i for i in range(6) if i != answer[0]][:misses]:
@@ -345,7 +350,7 @@ for level,misses in ((1,1),(2,2),(3,0)):
         col = target
         tap(8)
     run(n=30)
-    assert saved(3)[4+level] == (3-misses if misses else 4)
+    assert saved(3)[4+level] == award
 fourth = saved(3)
 # Simulate cartridges from both legacy formats. Original board 1 is now
 # board 21. A completed Ruby collection must still grant access to Topaz.

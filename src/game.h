@@ -26,7 +26,7 @@ extern const char keyboard[];
 typedef struct {
   Profile profiles[SLOT_COUNT], edit;
   int slot, letter, length;
-  int menu, state, level, lives, used_x, count, cursor, flash, origin, wrong;
+  int menu, state, level, lives, used_x, used_question, count, cursor, flash, origin, wrong;
   int lesson, after_lesson;
   int seconds, ticks, record, finale, unlocked, celebration;
   int code, practice, award, leader, rivals, other_clear;

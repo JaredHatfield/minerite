@@ -8,7 +8,7 @@ A gem placement puzzle with 100 boards for Game Boy Advance.
 
 ![Title](screenshots/native/01_title.png) ![First board](screenshots/native/03_gameplay_midgame.png) ![Expert board](screenshots/native/06_expert.png)
 
-Place one gem in each row, column and colored region. Gems cannot touch diagonally. A correct placement locks just that gem. Tap B to toggle an X or hold B and move to mark a path. Retracing a path keeps the marks in place. Each miss costs one heart and leaves a hole. Digging the same hole again is harmless. Finish with one, two or three hearts for bronze, silver or gold. For platinum, keep all three hearts and never place an X, even temporarily. Question marks are fine.
+Place one gem in each row, column and colored region. Gems cannot touch diagonally. A correct placement locks just that gem. Tap B to toggle an X or hold B and move to mark a path. Retracing a path keeps the marks in place. Each miss costs one heart and leaves a hole. Digging the same hole again is harmless. Finish with one, two or three hearts for bronze, silver or gold. For platinum, keep all three hearts and never place an X or a question mark, even temporarily.
 
 The game saves your best medal and fastest time independently for every board. With multiple profiles, the result card shows who holds the record or celebrates the first player to clear the board. Time pauses in help and the tutorial.
 
