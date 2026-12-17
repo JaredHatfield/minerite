@@ -42,14 +42,24 @@ for layer,color in enumerate([2,0]):
         d.polygon([(x-25,160),(x-8,y+7),(x,y),(x+9,y+8),(x+26,160)],color)
         d.polygon([(x,y),(x+9,y+8),(x+26,160),(x,160)],1)
 emit("night",sky.tobytes())
-for i,ch in enumerate('PANEL LOGIC'):
-    for j,row in enumerate(FONT_GLYPHS[ch]):
-        for k,v in enumerate(row):
-            if v=='#':
-                x=39+i*15+k*2
-                y=48+j*4
-                d.rectangle((x,y+4,x+1,y+7),0)
-                d.rectangle((x,y,x+1,y+3),(3 if i<5 else 4) if j<4 else (8 if i<5 else 10))
+logo = {
+    'm': [0,0,54,73,73,73,73],
+    'i': [2,0,2,2,2,2,2],
+    'n': [0,0,30,17,17,17,17],
+    'e': [0,0,14,17,31,16,15],
+    'r': [0,0,23,24,16,16,16],
+    't': [8,8,30,8,8,9,6],
+}
+x = 34
+for ch in 'minerite':
+    width = max(logo[ch]).bit_length()
+    for j,row in enumerate(logo[ch]):
+        for k in range(width):
+            if row & (1 << (width - k - 1)):
+                a,b = x + k*4, 44 + j*4
+                d.rectangle((a,b+4,a+3,b+7),0)
+                d.rectangle((a,b,a+3,b+3),[23,23,3,3,22,6,21][j])
+    x += (width+1)*4
 emit("sky",sky.tobytes())
 
 from verify_puzzles import levels

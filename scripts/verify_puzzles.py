@@ -2,7 +2,7 @@
 """
 Verify every puzzle in src/levels.txt:
   1. All regions are present and 4-connected.
-  2. Exhaustive backtracking finds EXACTLY ONE valid solution under Panel Logic rules:
+  2. Exhaustive backtracking finds EXACTLY ONE valid solution under minerite rules:
      - 1 item per row
      - 1 item per column
      - 1 item per colored region

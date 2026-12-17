@@ -17,7 +17,7 @@ assert rom[178] == 0x96 and rom[3] == 0xea
 rom[189] = (-25 - sum(rom[160:189])) % 256
 rom.extend(b"\xff" * (4194304 - len(rom)))
 # Replace the file atomically so an emulator can keep its existing mapping.
-output = Path("rom/panellogic.gba")
+output = Path("rom/minerite.gba")
 temp = output.with_suffix(".tmp")
 temp.write_bytes(rom)
 temp.replace(output)

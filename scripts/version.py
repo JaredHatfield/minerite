@@ -21,7 +21,7 @@ title = "".join(ch if ch in allowed else "-" for ch in ref.upper())
 if len(title) > 26:
     title = title[:23] + "..."
 # Byte literals keep arbitrary branch names out of the C and shell syntax.
-data = ", ".join(map(str, ("Panel Logic " + ref).encode("utf-8")))
+data = ", ".join(map(str, ("minerite " + ref).encode("utf-8")))
 header = (f'static const char version_label[] = "{title}";\n'
           f'static const unsigned char build_id[] __attribute__((used, section(".version"))) = {{{data}, 0}};\n')
 path = Path("build/version.h")

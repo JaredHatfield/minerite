@@ -1,6 +1,6 @@
 PY = .venv/bin/python
 ZIG = $(PY) -m ziglang
-ROM = rom/panellogic.gba
+ROM = rom/minerite.gba
 GENERATED = build/version.h build/game.elf build/art.h build/art.h.tmp build/boards.bin $(ROM)
 .PHONY: all assets test clean verify FORCE
 all: $(ROM)

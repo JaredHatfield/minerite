@@ -74,8 +74,9 @@ static void clock_text(int x, int y, unsigned t, int color) {
   label(x + 40, y, ".", 7);
   number(x + 48, y, t % 100, color);
 }
+static const int medal_color[] = {0, 24, 32, 4, 22};
 static void picker(void) {
-  int group = game.level / 10, locked = group > game.unlocked;
+  int group = game.level / 10, locked = !game.practice && group > game.unlocked;
   int accent = 37 + 4 * group;
   copy_screen(night, frame);
   rect(6, 5, 228, 32, 0);
@@ -98,14 +99,19 @@ static void picker(void) {
       rect(x + 18, y + 19, 4, 4, 1);
       rect(x + 15, y + 21, 10, 6, 7);
     } else if (medal) {
-      int color = medal == 3 ? 4 : medal == 2 ? 32 : 24;
+      int color = medal_color[medal];
       for (int j = 0; j < medal; j++)
         rect(x + 20 - medal * 4 + j * 8, y + 20, 6, 5, color);
     } else
       rect(x + 16, y + 22, 8, 2, 2);
   }
   rect(6, 119, 228, 36, 0);
-  if (locked) {
+  if (game.practice && game.flash) {
+    centered(126, "ALL 100 LEVELS OPEN!", 4);
+    centered(141, "PRACTICE MODE", 6);
+    sparkle(29, 143, 2 + game.flash / 6 % 3);
+    sparkle(210, 143, 2 + game.flash / 6 % 3);
+  } else if (locked) {
     centered(126, "LOCKED / CLEAR ALL 10 IN", 7);
     centered(140, names[group - 1], accent - 4);
   } else {
@@ -124,7 +130,7 @@ static void picker(void) {
 static void celebrate(int t) {
   int g = game.level / 10;
   copy_screen(night, frame);
-  centered(14, game.finale ? "ALL 100 CLEARED!" : "GROUP UNLOCKED!", 4);
+  centered(14, game.finale ? "ALL 100 CLEARED!" : game.celebration == 2 ? "GROUP COMPLETE!" : "GROUP UNLOCKED!", 4);
   int bob = t % 16;
   if (bob > 8)
     bob = 16 - bob;
@@ -168,6 +174,51 @@ static void reveal(int x, int y, int group, int compact, int phase) {
   }
 }
 
+static void result(void) {
+  static const char *const cheers[] = {"CONGRATULATIONS!", "GREAT!", "BRILLIANT!", "WHAT A FIND!"};
+  static const char *const secret[] = {"NO X! GEM GENIUS!", "NO X! PURE MAGIC!", "NO X! SHARP EYES!", "NO X! ROCK STAR!"};
+  static const char *const medals[] = {"", "BRONZE", "SILVER", "GOLD", "PLATINUM"};
+  int win = game.state == WIN;
+  int color = win ? medal_color[game.award] : 5;
+  int choice = game.random >> 30;
+  rect(22, 36, 200, 96, 0);
+  rect(20, 32, 200, 96, color);
+  rect(22, 34, 196, 92, 0);
+  rect(25, 37, 190, 21, 1);
+  if (win) {
+    centered(44, !game.used_x ? secret[choice] :
+             game.lives == 3 && !choice ? "PERFECT!" : cheers[choice], color);
+    sparkle(34, 47, 3);
+    sparkle(205, 47, 3);
+    centered(63, medals[game.award], color);
+    label(40, 77, game.record ? "NEW BEST" : "TIME", 7);
+    unsigned best = game.best[game.level];
+    clock_text(136, 77, game.seconds * 100 + game.ticks * 100 / 16384, 3);
+    if ((!game.rivals || game.other_clear) && !game.fastest) {
+      if (game.record)
+        centered(91, game.award == 4 ? "FLAWLESS DIG!" : "GEM SET COMPLETE!", 6);
+      else {
+        label(40, 91, "BEST", 7);
+        clock_text(136, 91, best, 6);
+      }
+    } else if (!game.fastest)
+      centered(91, "FIRST PLAYER TO CLEAR!", 6);
+    else if (best <= game.fastest)
+      centered(91, best == game.fastest ? "TIED FOR FASTEST!" : "YOU HOLD THE RECORD!", 6);
+    else {
+      label(32, 91, "TOP", 6);
+      label(64, 91, game.profiles[game.leader].name, 3);
+      clock_text(136, 91, game.fastest, 6);
+    }
+  } else {
+    centered(44, "MINE COLLAPSE!", 5);
+    centered(71, "OUT OF HEARTS", 3);
+    centered(88, "DIG AGAIN?", 7);
+  }
+  rect(30, 104, 180, 1, 2);
+  centered(112, win ? "A CONTINUE   B LEVELS" : "A RETRY   B LEVELS", 3);
+}
+
 static void board(int seconds) {
   int group = game.level / 10;
   const Puzzle *p = game.p;
@@ -179,6 +230,15 @@ static void board(int seconds) {
     if (game.cells[i] == GEM) {
       if (phase == 24 || game.wrong || i != game.origin)
         reveal(x, y, group, n >= 8, 24);
+    } else if (game.cells[i] == MAYBE) {
+      label(x - 3, y - 3, "?", 0);
+    } else if (game.cells[i] == HOLE) {
+      rect(x - 4, y - 3, 8, 8, 3);
+      rect(x - 6, y - 2, 12, 5, 1);
+      rect(x - 4, y - 4, 8, 8, 1);
+      rect(x - 4, y - 2, 8, 4, 0);
+      rect(x - 2, y - 3, 4, 2, 0);
+      rect(x + 4, y + 4, 2, 2, 1);
     } else if (game.cells[i] == MARK) {
       for (int k = -4; k <= 4; k++) {
         rect(x + k, y + k, 2, 2, 1);
@@ -205,45 +265,19 @@ static void board(int seconds) {
   stage(193, 12, game.level + 1, 0);
   for (int i = 0; i < 3; i++)
     heart(174 + i * 18, 31, i < game.lives ? 5 : 2);
-  label(166, 49, "GEMS", 7);
-  char count[] = {'0' + game.count, '/', '0' + n, 0};
-  label(206, 49, count, 3);
-  if (game.state == WIN)
-    clock_text(166, 64, seconds * 100 + game.ticks * 100 / 16384, 3);
-  else {
+  if (game.state == WIN || game.state == LOST) {
+    result();
+  } else {
+    label(166, 49, "GEMS", 7);
+    char count[] = {'0' + game.count, '/', '0' + n, 0};
+    label(206, 49, count, 3);
     number(177, 64, seconds / 60, 3);
     label(193, 64, ":", 7);
     number(201, 64, seconds % 60, 3);
-  }
-  if (game.state == WIN || game.state == LOST) {
-    int win = game.state == WIN;
-    rect(159, 80, 77, 20, win ? 6 : 5);
-    label(166, 87, win ? "CLEARED!" : "NO LIVES", 0);
-    if (win) {
-      int medal = game.lives == 3 && game.hint ? 3 : game.lives >= 2 ? 2 : 1;
-      label(174, 106,
-            medal == 3   ? "GOLD"
-            : medal == 2 ? "SILVER"
-                         : "BRONZE",
-            medal == 3 ? 4 : 3);
+    if (game.flash && game.wrong) {
+      rect(159, 80, 77, 17, 5);
+      label(178, 85, "MISS!", 0);
     }
-    if (win)
-      clock_text(166, 121, game.best[game.level], game.record ? 4 : 3);
-    else
-      label(166, 123, "A RETRY", 4);
-    label(166, 137,
-          win ? (game.celebration ? (game.finale ? "FINALE >" : "UNLOCK >")
-                 : game.record    ? "NEW BEST"
-                                  : "BEST")
-              : "B LEVELS",
-          3);
-  } else {
-    rect(159, 80, 77, 17, game.flash && game.wrong ? 5 : 2);
-    label(166, 85,
-          game.flash && game.wrong ? "MISS!"
-          : game.hint              ? " HINT 1"
-                                   : " HINT 0",
-          game.flash && game.wrong ? 0 : 6);
     int len = 0;
     while (names[group][len])
       len++;
@@ -280,8 +314,8 @@ static void tutorial(void) {
       {"PLACE ONE GEM", "IN EACH ROW", "AND COLUMN.", "", "X MEANS NO."},
       {"EACH COLOR", "REGION NEEDS", "ONE GEM.", "", "ONLY ONE!"},
       {"GEMS CANNOT", "TOUCH, EVEN", "DIAGONALLY.", "", "AVOID THE XS."},
-      {"SOLVED!", "A PLACES A GEM", "B TOGGLES X", "A MISS COSTS",
-       "ONE HEART."}};
+      {"SOLVED!", "A DIGS", "B TOGGLES X", "R TOGGLES ?",
+       "L CLEARS ALL ?"}};
   for (int i = 0; i < 5; i++)
     label(115, 43 + i * 16, text[page][i], i ? 3 : 6);
   label(16, 137, page ? "B BACK" : "START SKIP", 7);
@@ -295,19 +329,19 @@ static void slots(void) {
   sparkle(181, 13, 3);
   for (int i = 0; i < SLOT_COUNT; i++) {
     const Profile *p = &game.profiles[i];
-    int y = 26 + i * 37, selected = game.slot == i;
-    rect(9, y, 222, 32, selected ? 4 : 0);
-    rect(11, y + 2, 218, 28, selected ? 2 : 1);
+    int y = 22 + i * 29, selected = game.slot == i;
+    rect(9, y, 222, 26, selected ? 4 : 0);
+    rect(11, y + 2, 218, 22, selected ? 2 : 1);
     char digit[] = {'1' + i, 0};
-    label(20, y + 12, digit, selected ? 4 : 7);
-    rect(36, y + 6, 2, 20, p->used ? 8 + p->color : 7);
+    label(20, y + 9, digit, selected ? 4 : 7);
+    rect(36, y + 6, 2, 14, p->used ? 8 + p->color : 7);
     if (p->used) {
-      jewel(47, y + 8, p->group, 1);
-      label(73, y + 12, p->name, 8 + p->color);
-      stage(161, y + 12, p->total, 3);
-      label(185, y + 12, "/100", 7);
+      jewel(47, y + 5, p->group, 1);
+      label(73, y + 9, p->name, 8 + p->color);
+      stage(161, y + 9, p->total, 3);
+      label(185, y + 9, "/100", 7);
     } else
-      label(73, y + 12, "NEW GAME", selected ? 3 : 7);
+      label(73, y + 9, "NEW GAME", selected ? 3 : 7);
   }
   rect(9, 138, 222, 18, 0);
   centered(144, game.profiles[game.slot].used ? "A PLAY    SELECT EDIT"
@@ -352,8 +386,14 @@ static void draw(int t) {
     for (int i = 0; i < 10; i++)
       jewel(12 + 22 * i, 97 - (i == t % 10 ? 4 : 0), i, 1);
     sparkle(139, 14, 2 + t % 3);
-    centered(122, "PRESS START", 3);
-    centered(141, "SELECT TUTORIAL   B SAVES", 6);
+    if (game.code >= 8) {
+      centered(122, game.code == 8 ? "PRESS B THEN A" :
+                    game.code == 9 ? "PRESS A" : "PRESS START", 4);
+      centered(141, "SELECT CANCEL", 7);
+    } else {
+      centered(122, "PRESS START", 3);
+      centered(141, "SELECT TUTORIAL   B SAVES", 6);
+    }
   } else if (game.state == TUTORIAL) {
     tutorial();
   } else if (game.state == LEVELS)
@@ -369,19 +409,20 @@ static void draw(int t) {
     label(12, 46, "NO TOUCHING DIAGONALLY.", 3);
     label(12, 61, "A  PLACE GEM", 6);
     label(132, 61, "B  MARK / X", 6);
-    label(12, 74, "A MISS COSTS ONE HEART.", 5);
+    label(12, 74, "R  TOGGLE ?", 6);
+    label(132, 74, "L  CLEAR ?S", 6);
     rect(12, 87, 216, 1, 2);
     rect(12, 90 + game.menu * 12, 112, 11, 2);
     label(16, 92 + game.menu * 12, ">", 4);
     label(29, 92, "RESUME", 3);
-    label(29, 104, game.hint ? "USE HINT" : "HINT USED", game.hint ? 3 : 7);
-    label(29, 116, "RESTART", 3);
-    label(29, 128, "LEVELS", 3);
-    label(29, 140, "TUTORIAL", 3);
+    centered(142, "A MISS COSTS ONE HEART.", 5);
+    label(29, 104, "RESTART", 3);
+    label(29, 116, "LEVELS", 3);
+    label(29, 128, "TUTORIAL", 3);
     label(136, 92, "HOLD B AND", 6);
     label(136, 104, "MOVE TO MARK", 6);
-    label(144, 126, "A  CHOOSE", 4);
-    label(144, 140, "B  BACK", 7);
+    label(144, 116, "A  CHOOSE", 4);
+    label(144, 128, "B  BACK", 7);
   } else
     board(game.seconds);
 }
@@ -454,6 +495,17 @@ void play(void) {
         tone(1923);
       dirty = 1;
     }
+    if (game.state == LEVELS && game.practice && game.flash > 0) {
+      int before = game.flash;
+      game.flash = before > frames ? before - frames : 0;
+      if (before > 84 && game.flash <= 84)
+        tone(1849);
+      if (before > 78 && game.flash <= 78)
+        tone(1881);
+      if (before > 72 && game.flash <= 72)
+        tone(1923);
+      dirty = 1;
+    }
     int keys = ~REG(0x130) & 1023, press = keys & ~old;
     old = keys;
     int cursor = game.cursor, previous = game.state;
@@ -468,20 +520,37 @@ void play(void) {
       press |= pad;
       repeat = game.state == PLAY ? 5 : 8;
     }
+    if (game.state == PLAY)
+      game.random = game.random * 1664525u + 1013904223u + dt;
     input(press, keys);
     if (previous != game.state) {
+      if (game.state == LEVELS && previous != TITLE)
+        game.flash = 0;
+      if (previous == LEVELS && game.state == TITLE)
+        game.flash = 0;
       repeat = 16;
       phase = motion = 0;
     }
+    // Continue the last discovery chime with a quick rising flourish.
+    if (game.state == WIN && phase < 6) {
+      static const int notes[] = {1881, 1923, 1943, 1965, 1943, 1985};
+      motion += dt;
+      if (motion >= (phase ? 1450 : 6800)) {
+        motion = 0;
+        tone(notes[phase++]);
+      }
+    }
     if (game.state == TITLE || game.state == UNLOCK) {
       motion += dt;
-      int interval = game.state == TITLE ? 3000 : 1250;
+      int interval = game.state == TITLE ? 3000 : 1500;
       if (motion >= interval) {
         motion -= interval;
-        phase = (phase + 1) % 240;
+        phase = phase == 239 ? 80 : phase + 1;
         dirty = 1;
-        if (game.state == UNLOCK && (phase == 3 || phase == 6))
-          tone(phase == 3 ? 1880 : 1949);
+        static const int fanfare[] = {0, 1849, 1881, 1923, 0, 1881, 1923, 1943,
+                                    1965, 0, 1943, 1965, 1985, 0, 1965, 1985, 2001};
+        if (game.state == UNLOCK && phase < 17 && fanfare[phase])
+          tone(fanfare[phase]);
       }
     }
     if (press || cursor != game.cursor)

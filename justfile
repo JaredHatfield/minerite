@@ -18,7 +18,7 @@ test:
   make test
 
 run: build
-  if test -d .tools/mGBA.app; then open -a "$PWD/.tools/mGBA.app" "$PWD/rom/panellogic.gba"; else open -a mGBA "$PWD/rom/panellogic.gba"; fi
+  if test -d .tools/mGBA.app; then open -a "$PWD/.tools/mGBA.app" "$PWD/rom/minerite.gba"; else open -a mGBA "$PWD/rom/minerite.gba"; fi
 
 clean:
   make clean

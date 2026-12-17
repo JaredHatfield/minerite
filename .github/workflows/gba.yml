@@ -1,4 +1,4 @@
-name: Panel Logic GBA
+name: minerite GBA
 on:
   push:
     branches: [main]
@@ -25,13 +25,13 @@ jobs:
           python -m venv .venv
           .venv/bin/pip install -r requirements.txt
           make verify all
-          grep -aFq -- "Panel Logic $PANEL_VERSION" rom/panellogic.gba
-          (cd rom && sha256sum panellogic.gba) > SHA256SUMS
+          grep -aFq -- "minerite $PANEL_VERSION" rom/minerite.gba
+          (cd rom && sha256sum minerite.gba) > SHA256SUMS
       - uses: actions/upload-artifact@v7.0.2
         with:
-          name: panel-logic
+          name: minerite
           path: |
-            rom/panellogic.gba
+            rom/minerite.gba
             SHA256SUMS
   release:
     if: github.event_name == 'release'
@@ -42,9 +42,9 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8.0.2
         with:
-          name: panel-logic
+          name: minerite
       - name: Attach ROM and checksum to the published release
-        run: gh release upload "$RELEASE_TAG" rom/panellogic.gba SHA256SUMS --clobber --repo "$GITHUB_REPOSITORY"
+        run: gh release upload "$RELEASE_TAG" rom/minerite.gba SHA256SUMS --clobber --repo "$GITHUB_REPOSITORY"
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
           GH_TOKEN: ${{ github.token }}

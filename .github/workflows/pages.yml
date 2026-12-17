@@ -1,7 +1,7 @@
-name: Play Panel Logic
+name: Play minerite
 on:
   workflow_run:
-    workflows: [Panel Logic GBA]
+    workflows: [minerite GBA]
     types: [completed]
   push:
     branches: [main]
@@ -30,10 +30,10 @@ jobs:
         run: |
           tag=$(gh release view --json tagName --jq .tagName)
           mkdir _site
-          gh release download "$tag" -p panellogic.gba -p SHA256SUMS -D _site
+          gh release download "$tag" -p minerite.gba -p SHA256SUMS -D _site
           cp screenshots/native/03_gameplay_midgame.png _site/preview.png
           cd _site
-          sha256sum panellogic.gba | cmp - SHA256SUMS
+          sha256sum minerite.gba | cmp - SHA256SUMS
           TAG="$tag" python3 - <<'PY'
           import html, os
           from pathlib import Path

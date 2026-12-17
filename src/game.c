@@ -37,6 +37,10 @@ static void migrate(int version) {
   // Keep the old records intact in scratch SRAM until the version byte
   // commits the permutation, so an interrupted migration can restart.
   volatile uint8_t *old = slot_data(SLOT_COUNT);
+  // Earlier builds staged interrupted imports in what is now slot four.
+  volatile uint8_t *scratch = slot_data(3);
+  if (scratch[0] == 'P' && scratch[1] == 'L' && scratch[2] == version)
+    old = scratch;
   if (old[0] != 'P' || old[1] != 'L' || old[2] != version) {
     for (int i = SEEN; i >= 0; i--)
       old[i] = save[i];
@@ -92,7 +96,7 @@ static void read_slot(int slot) {
   if (!p->name[0])
     default_name(p, slot);
   for (int i = 0; i < 100; i++) {
-    game.medal[i] = save[i + 4] <= 3 ? save[i + 4] : 0;
+    game.medal[i] = save[i + 4] <= 4 ? save[i + 4] : 0;
     p->total += game.medal[i] != 0;
     unsigned value = 0;
     for (int b = 0; b < 4; b++)
@@ -105,6 +109,7 @@ static void read_slot(int slot) {
 }
 
 void init(void) {
+  game.random = 1;
   game.state = SLOTS;
   game.slot = game.flash = 0;
   save = slot_data(0);
@@ -119,6 +124,7 @@ static void choose_slot(int press) {
     game.slot = (game.slot + (press & UP ? SLOT_COUNT - 1 : 1)) % SLOT_COUNT;
   if (!(press & (A | SELECT | START)))
     return;
+  game.code = game.practice = 0;
   read_slot(game.slot);
   const Profile *p = &game.profiles[game.slot];
   if (p->used && !(press & SELECT))
@@ -169,7 +175,25 @@ static void edit_profile(int press) {
 static void finish(void) {
   int level = game.level;
   int previous = game.unlocked;
-  int medal = game.lives == 3 && game.hint ? 3 : game.lives >= 2 ? 2 : 1;
+  int medal = game.lives + (game.lives == 3 && !game.used_x);
+  game.award = medal;
+  game.rivals = game.other_clear = 0;
+  game.fastest = 0;
+  for (int i = 0; i < SLOT_COUNT; i++) {
+    if (i == game.slot || !game.profiles[i].used)
+      continue;
+    game.rivals++;
+    volatile uint8_t *other = slot_data(i);
+    if (other[4 + level] && other[4 + level] <= 4)
+      game.other_clear = 1;
+    unsigned time = 0;
+    for (int b = 0; b < 4; b++)
+      time |= (unsigned)other[TIMES + 4 * level + b] << (8 * b);
+    if (time && time <= 599999 && (!game.fastest || time < game.fastest)) {
+      game.fastest = time;
+      game.leader = i;
+    }
+  }
   Profile *p = &game.profiles[game.slot];
   int first_clear = !game.medal[level];
   p->total += first_clear;
@@ -188,6 +212,8 @@ static void finish(void) {
   update_unlocks();
   game.state = WIN;
   game.celebration = game.finale || game.unlocked > previous;
+  if (!game.celebration && first_clear && cleared(level / 10) == 10)
+    game.celebration = 2; // A group completed out of order.
   save[3] = game.unlocked > previous ? game.unlocked * 10 : level;
 }
 
@@ -196,7 +222,7 @@ static void start(void) {
   game.state = PLAY;
   game.seconds = game.ticks = game.celebration = 0;
   game.lives = 3;
-  game.hint = 1;
+  game.used_x = 0;
   game.count = game.cursor = game.flash = 0;
   for (int i = 0; i < 81; i++)
     game.cells[i] = EMPTY;
@@ -206,13 +232,13 @@ static void start(void) {
 static void place(int pos) {
   const Puzzle *p = game.p;
   int n = p->n, r = pos / n, c = pos % n;
-  if (game.cells[pos] == GEM)
+  if (game.cells[pos] == GEM || game.cells[pos] == HOLE)
     return;
   game.origin = pos;
   game.wrong = p->answer[r] != c;
   game.flash = game.wrong ? 16 : 24;
   if (game.wrong) {
-    game.cells[pos] = MARK;
+    game.cells[pos] = HOLE;
     tone(890);
     if (!--game.lives)
       game.state = LOST;
@@ -238,7 +264,7 @@ static void select_level(int press) {
     pos = pos / 5 * 5 + (pos + ((press & RIGHT) ? 1 : 4)) % 5;
   game.level = group * 10 + pos;
   if (press & (A | START)) {
-    if (group <= game.unlocked)
+    if (game.practice || group <= game.unlocked)
       start();
     else
       tone(890);
@@ -268,6 +294,39 @@ void input(int press, int held) {
     return;
   }
   if (game.state == TITLE) {
+    static const int directions[] = {UP, UP, DOWN, DOWN, LEFT, RIGHT, LEFT, RIGHT};
+    if (!press)
+      return;
+    if (game.code < 8) {
+      int pad = press & (UP | DOWN | LEFT | RIGHT);
+      if (pad == directions[game.code])
+        game.code++;
+      else
+        game.code = pad == UP ? (game.code == 2 ? 2 : 1) : 0;
+    }
+    // Reserve both buttons once armed, including a B pressed with the last
+    // Right. A premature A or a second B must never trigger title navigation.
+    if (game.code >= 8) {
+      if (press & SELECT) {
+        game.code = 0;
+        return;
+      }
+      if (game.code == 10 && (press & START)) {
+        game.code = 0;
+        game.practice = 1;
+        game.state = LEVELS;
+        game.flash = 90;
+        tone(1798);
+        return;
+      }
+      if (game.code == 8 && (press & B))
+        game.code = 9;
+      if (game.code == 9 && (press & A))
+        game.code = 10;
+      return;
+    }
+    if (press & (A | B | START | SELECT))
+      game.code = 0;
     if (press & B) {
       read_slot(game.slot);
       game.state = SLOTS;
@@ -296,8 +355,7 @@ void input(int press, int held) {
     } else if (game.celebration) {
       game.state = UNLOCK;
       game.flash = 0;
-      game.celebration = 0;
-      if (!game.finale)
+      if (!game.finale && game.celebration == 1)
         game.level = game.unlocked * 10;
       tone(1810);
     } else if (game.state == LOST)
@@ -317,7 +375,7 @@ void input(int press, int held) {
     return;
   }
   int n = game.p->n;
-  if (press & (START | SELECT | L | R)) {
+  if (press & (START | SELECT)) {
     game.menu = 0;
     game.state = game.state == PLAY ? HELP : PLAY;
     return;
@@ -326,32 +384,20 @@ void input(int press, int held) {
     if (press & B) {
       game.state = PLAY;
     } else if (press & UP) {
-      game.menu = (game.menu + 4) % 5;
+      game.menu = (game.menu + 3) % 4;
     } else if (press & DOWN) {
-      game.menu = (game.menu + 1) % 5;
+      game.menu = (game.menu + 1) % 4;
     } else if (press & A) {
-      if (game.menu == 4) {
+      if (game.menu == 3) {
         game.lesson = 0;
         game.after_lesson = HELP;
         game.state = TUTORIAL;
       } else if (game.menu == 0)
         game.state = PLAY;
-      else if (game.menu == 2)
+      else if (game.menu == 1)
         start();
-      else if (game.menu == 3)
+      else if (game.menu == 2)
         game.state = LEVELS;
-      else if (game.hint) {
-        game.state = PLAY;
-        for (int r = 0; r < n; r++) {
-          int pos = r * n + game.p->answer[r];
-          if (game.cells[pos] != GEM) {
-            game.hint = 0;
-            game.cursor = pos;
-            place(pos);
-            break;
-          }
-        }
-      }
     }
     return;
   }
@@ -362,16 +408,27 @@ void input(int press, int held) {
     if (x >= 0 && x < n && y >= 0 && y < n)
       game.cursor = y * n + x;
   }
+  uint8_t *cell = &game.cells[game.cursor];
   if (press & A)
     place(game.cursor);
-  else if ((held & B) && previous != game.cursor) {
-    // A stroke only adds marks, even when crossing its own path.
-    if (game.cells[game.cursor] == EMPTY) {
-      game.cells[game.cursor] = MARK;
+  else if (press & L) {
+    for (int i = 0; i < n * n; i++)
+      if (game.cells[i] == MAYBE)
+        game.cells[i] = EMPTY;
+  } else if (*cell != GEM && *cell != HOLE) {
+    if (press & R) {
+      *cell = *cell == MAYBE ? EMPTY : MAYBE;
+      tone(1720);
+    } else if ((held & B) && previous != game.cursor) {
+      if (*cell == EMPTY) {
+        *cell = MARK;
+        game.used_x = 1;
+        tone(1530);
+      }
+    } else if (press & B) {
+      *cell = *cell == MARK ? EMPTY : MARK;
+      game.used_x |= *cell == MARK;
       tone(1530);
     }
-  } else if ((press & B) && game.cells[game.cursor] != GEM) {
-    game.cells[game.cursor] ^= 1;
-    tone(1530);
   }
 }
