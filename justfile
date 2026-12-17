@@ -1,24 +1,39 @@
+py := ".venv/bin/python"
+zig := py + " -m ziglang"
+rom := "rom/minerite.gba"
+
 default:
-  @just --list
+    @just --list
 
+# Create the local virtual environment and install build dependencies
 sdk-install:
-  python3 -m venv .venv
-  .venv/bin/pip install -r requirements.txt
+    python3 -m venv .venv
+    .venv/bin/pip install -r requirements.txt
 
-build:
-  make
-
+# Generate pixel art, font, palette and board assets
 assets:
-  make assets
+    mkdir -p build
+    {{py}} scripts/art.py > build/art.h.tmp && mv build/art.h.tmp build/art.h
 
+# Build the GBA ROM
+build: assets
+    {{py}} scripts/version.py
+    {{zig}} cc -target arm-freestanding-eabi -mcpu=arm7tdmi -O2 -Ibuild -Isrc -Wl,-T,src/gba.ld src/boot.s src/*.c -o build/game.elf
+    mkdir -p rom
+    {{py}} scripts/pack.py
+
+# Verify all 100 campaign puzzles
 verify:
-  make verify
+    {{py}} scripts/verify_puzzles.py
 
-test:
-  make test
+# Build, verify and run the headless mGBA test suite
+test: build verify
+    {{py}} scripts/test_and_capture.py
 
+# Build and launch the ROM in mGBA on macOS
 run: build
-  if test -d .tools/mGBA.app; then open -a "$PWD/.tools/mGBA.app" "$PWD/rom/minerite.gba"; else open -a mGBA "$PWD/rom/minerite.gba"; fi
+    if test -d .tools/mGBA.app; then open -a "$PWD/.tools/mGBA.app" "$PWD/{{rom}}"; else open -a mGBA "$PWD/{{rom}}"; fi
 
+# Remove generated build artifacts and ROM
 clean:
-  make clean
+    rm -f build/version.h build/game.elf build/art.h build/art.h.tmp build/boards.bin {{rom}}

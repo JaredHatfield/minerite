@@ -53,11 +53,11 @@ Levels 1–30 use 6×6 boards, 31–65 use 7×7, 66–85 use 8×8 and 86–100 u
 
 ## Build and test
 
-With Python 3, Make and Just installed, run `just sdk-install` followed by `just build`. On macOS, `just run` opens mGBA. The build uses Zig's ARM compiler and Pillow for the pixel art.
+With Python 3 and Just installed, run `just sdk-install` followed by `just build`. On macOS, `just run` opens mGBA. The build uses Zig's ARM compiler and Pillow for the pixel art.
 
-Run `make verify` to solve all boards. Run `MGBA_CORE=/path/to/mgba_libretro.so make test` to play the campaign in the emulator and refresh the screenshots. On macOS the default core path is `.tools/mgba_libretro.dylib`.
+Run `just verify` to solve all boards. Run `MGBA_CORE=/path/to/mgba_libretro.so just test` to play the campaign in the emulator and refresh the screenshots. On macOS the default core path is `.tools/mgba_libretro.dylib`.
 
-GitHub Actions builds and verifies the campaign on pushes to main and pull requests. Branch builds display the branch name. For a local versioned build use `PANEL_VERSION=v0.1.0 make`.
+GitHub Actions builds and verifies the campaign on pushes to main and pull requests. Branch builds display the branch name. For a local versioned build use `PANEL_VERSION=v0.1.0 just build`.
 
 ## Publish a release
 

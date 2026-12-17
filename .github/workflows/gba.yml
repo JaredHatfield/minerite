@@ -18,13 +18,12 @@ jobs:
       - uses: actions/setup-python@v7.1.0
         with:
           python-version: '3.12'
+      - uses: extractions/setup-just@v4
       - name: Verify puzzles and build the selected ref
         env:
           PANEL_VERSION: ${{ github.event.release.tag_name || github.head_ref || github.ref_name }}
         run: |
-          python -m venv .venv
-          .venv/bin/pip install -r requirements.txt
-          make verify all
+          just sdk-install verify build
           grep -aFq -- "minerite $PANEL_VERSION" rom/minerite.gba
           (cd rom && sha256sum minerite.gba) > SHA256SUMS
       - uses: actions/upload-artifact@v7.0.2

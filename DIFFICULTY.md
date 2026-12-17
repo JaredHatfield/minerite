@@ -6,4 +6,4 @@ Each pass costs one scan per remaining candidate cell. A cell belongs to three u
 
 Boards progress from low to high scores within each size. Ties keep the original order. Each increase in size introduces a larger board with simpler deductions than the hardest board of the previous size. All 100 original puzzles remain in the campaign.
 
-`make verify` checks the ordering, connectivity and unique solutions. It also checks the exact board order for version 3 saves and reconstructs the previous campaign using `src/legacy_levels.h` to verify that every old record maps to the same puzzle.
+`just verify` checks the ordering, connectivity and unique solutions. It also checks the exact board order for version 3 saves and reconstructs the previous campaign using `src/legacy_levels.h` to verify that every old record maps to the same puzzle.
